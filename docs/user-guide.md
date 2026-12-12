@@ -45,7 +45,12 @@ The main menu has six screens:
   or press Enter, to see its full details. **Print Reminders…** prints a
   [renewal reminder](#renewal-reminders-and-the-price-sheet) for each box to
   put in it, and **Print List…** and **Save as Spreadsheet…** print or save
-  the lists.
+  the lists. To see further ahead, click **Show All Upcoming**, at the right
+  under the Upcoming list. It opens a window listing every open box that
+  isn't past due, however far off its rental ends, soonest first. Its search
+  works like the one on Manage Boxes. **View**, **Edit**, and **Renew…** work
+  as on Renewals, and **Print List…** and **Save as Spreadsheet…** print or
+  save the list as it's shown, search and all.
 - **Calendar** – a month view with each open box shown on the day its rental
   ends. Today is outlined in blue, and **Today** comes back to this month. A
   day with more than two boxes shows the
