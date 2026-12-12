@@ -52,6 +52,12 @@ class RenewalsFilterTest {
   }
 
   @Test
+  void notPastDueIncludesTodayAndEveryLaterDateEarliestFirst() {
+    assertEquals(List.of("today", "tomorrow", "in-window-end", "after-window"),
+        boxNumbers(RenewalsView.notPastDue(MAILBOXES, TODAY)));
+  }
+
+  @Test
   void describesHowFarAwayTheEndDateIs() {
     assertEquals("2 days overdue", RenewalsView.dueStatus(TODAY.minusDays(2), TODAY));
     assertEquals("1 day overdue", RenewalsView.dueStatus(TODAY.minusDays(1), TODAY));

@@ -19,6 +19,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
@@ -34,7 +35,8 @@ import org.lfps.mailboxes.util.Errors;
  * expiring within the number of days set by
  * {@link Setting#RENEWAL_WINDOW_DAYS}, each sorted with the most urgent entry
  * first, with buttons to view, edit, or renew them, and to print renewal
- * reminders to put in the boxes.
+ * reminders to put in the boxes. Show All Upcoming opens a window listing
+ * every box that isn't past due ({@link AllUpcomingView}).
  */
 public class RenewalsView {
 
@@ -103,6 +105,16 @@ public class RenewalsView {
     spreadsheetBtn.setOnAction(e -> TableOutput.run(statusLabel, () -> TableOutput.saveSpreadsheet(stage,
         "renewals-" + today + ".csv", List.of(pastDueTable, upcomingTable))));
 
+    // At the far right of the row under Upcoming, apart from the buttons
+    // that act on the selected box.
+    var showAllBtn = new Button("Show All Upcoming");
+    showAllBtn.setId("showAllUpcomingButton");
+    showAllBtn.setOnAction(e -> AllUpcomingView.show(stage, refresh));
+    var spacer = new Region();
+    HBox.setHgrow(spacer, Priority.ALWAYS);
+    var upcomingButtons = tableButtons(upcomingTable, "upcoming", view, edit, renew);
+    upcomingButtons.getChildren().addAll(spacer, showAllBtn);
+
     var layout = new VBox(10,
         new HBox(10, backBtn, printRemindersBtn, printBtn, spreadsheetBtn),
         pastDueHeader,
@@ -110,7 +122,7 @@ public class RenewalsView {
         tableButtons(pastDueTable, "pastDue", view, edit, renew),
         upcomingHeader,
         upcomingTable,
-        tableButtons(upcomingTable, "upcoming", view, edit, renew),
+        upcomingButtons,
         statusLabel);
     layout.setPadding(new Insets(20));
 
@@ -161,6 +173,22 @@ public class RenewalsView {
         .filter(m -> m.getEndDate() != null
             && !m.getEndDate().isBefore(today)
             && !m.getEndDate().isAfter(windowEnd))
+        .sorted(Comparator.comparing(Mailbox::getEndDate))
+        .collect(Collectors.toList());
+  }
+
+  /**
+   * Returns the mailboxes whose end date is today or later, however far off,
+   * earliest first, for the All Upcoming Renewals window. Boxes with no end
+   * date are left out, as on Renewals.
+   *
+   * @param mailboxes the boxes
+   * @param today today's date
+   * @return the boxes that aren't past due
+   */
+  static List<Mailbox> notPastDue(List<Mailbox> mailboxes, LocalDate today) {
+    return mailboxes.stream()
+        .filter(m -> m.getEndDate() != null && !m.getEndDate().isBefore(today))
         .sorted(Comparator.comparing(Mailbox::getEndDate))
         .collect(Collectors.toList());
   }
@@ -221,7 +249,7 @@ public class RenewalsView {
    * @param today today's date, for the status column
    * @return the table
    */
-  private static TableView<Mailbox> buildTable(LocalDate today) {
+  static TableView<Mailbox> buildTable(LocalDate today) {
     var table = new TableView<Mailbox>();
     table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
     // Start small enough for both tables to fit the default window, then
