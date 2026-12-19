@@ -271,6 +271,8 @@ column for boxes with no size, or whose size has no price for that length,
 and a row for each rental length. Leave a price blank if there isn't one, and
 click **Save**. The **Measures** row at the top is for what each size
 measures, such as `3¾" x 5" x 14"`, which is shown on the printed price sheet.
+In the **Forwarding** row, tick **Allowed** for each size you offer mail
+forwarding for. Small starts out unticked.
 
 When you click a rental length button on Add New Box or when renewing, the
 price for that box's size and length is filled in as the amount paid. You can

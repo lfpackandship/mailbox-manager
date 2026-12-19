@@ -10,16 +10,19 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Keeps the price of renting a box of each size for each rental length,
  * stored in the {@code prices} table. The {@link #DEFAULT_SIZE default} price
  * covers boxes with no size, or a size with no price of its own. Also keeps
  * what each size measures, in the {@code box_sizes} table, for the price
- * sheet.
+ * sheet, and which sizes forwarding isn't allowed at, in the
+ * {@code sizes_without_forwarding} table.
  *
  * <p>A price change can be scheduled to start on a later date, in the
  * {@code scheduled_prices} table. On that date its prices replace the current
@@ -334,6 +337,52 @@ public class PriceRepository {
             upsert.setString(2, description);
             upsert.executeUpdate();
           }
+        }
+        conn.commit();
+      } catch (SQLException e) {
+        conn.rollback();
+        throw e;
+      }
+    }
+  }
+
+  /**
+   * Returns the box sizes forwarding isn't allowed at: those unticked in the
+   * Forwarding row of the Prices window. It's allowed at every other size.
+   *
+   * @return the sizes, in lower case
+   * @throws SQLException if the query fails
+   */
+  public Set<String> findSizesWithoutForwarding() throws SQLException {
+    var sizes = new HashSet<String>();
+    try (Connection conn = Database.connect();
+        Statement stmt = conn.createStatement();
+        ResultSet rs = stmt.executeQuery("SELECT size FROM sizes_without_forwarding")) {
+      while (rs.next()) {
+        sizes.add(normalize(rs.getString("size")));
+      }
+    }
+    return sizes;
+  }
+
+  /**
+   * Saves whether forwarding is allowed at box sizes. Sizes not given are
+   * left as they are.
+   *
+   * @param allowed whether forwarding is allowed at each size, ignoring
+   *     letter case
+   * @throws SQLException if it can't be saved; nothing is changed
+   */
+  public void saveForwardingAllowed(Map<String, Boolean> allowed) throws SQLException {
+    try (Connection conn = Database.connect()) {
+      conn.setAutoCommit(false);
+      try (PreparedStatement allow = conn.prepareStatement("DELETE FROM sizes_without_forwarding WHERE size = ?");
+          PreparedStatement disallow = conn.prepareStatement(
+              "INSERT OR IGNORE INTO sizes_without_forwarding (size) VALUES (?)")) {
+        for (var entry : allowed.entrySet()) {
+          var stmt = entry.getValue() ? allow : disallow;
+          stmt.setString(1, normalize(entry.getKey()));
+          stmt.executeUpdate();
         }
         conn.commit();
       } catch (SQLException e) {
