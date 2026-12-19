@@ -87,13 +87,14 @@ public class AddBoxView {
     // The rental length chosen with the buttons, or 0 if none has been, so
     // its price can be filled in once the box number is known.
     var chosenMonths = new int[1];
-    // Box sizes' prices don't apply to forwarding.
+    // Forwarding may cost more than renting the same box number.
     Runnable suggestPrice = () -> {
-      if (chosenMonths[0] > 0 && !forwardingOnlyBox.isSelected()) {
-        payment.suggest(PricesView.priceFor(boxNumber.getText(), chosenMonths[0]));
+      if (chosenMonths[0] > 0) {
+        payment.suggest(PricesView.priceFor(boxNumber.getText(), forwardingOnlyBox.isSelected(), chosenMonths[0]));
       }
     };
     boxNumber.textProperty().addListener((obs, oldNumber, newNumber) -> suggestPrice.run());
+    forwardingOnlyBox.selectedProperty().addListener((obs, was, now) -> suggestPrice.run());
 
     var rentalLengthButtons = RentalLengthButtons.create(months -> {
       endDateField.setValue(LocalDate.now().plusMonths(months));

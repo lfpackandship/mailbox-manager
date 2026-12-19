@@ -231,9 +231,8 @@ class ForwardingOnlyTest {
   }
 
   @Test
-  void renewingForwardingFillsInNoBoxPrice() throws SQLException {
-    new BoxInventoryRepository().add(List.of("12"), "Small");
-    new PriceRepository().save(Map.of(PriceRepository.key("small", 3), 9000L));
+  void renewingForwardingForASmallBoxNumberFillsInTheMediumPrice() throws SQLException {
+    addSizesAndPrices();
     mailboxes.insert(forwarding("12", "Former").withEndDate(LocalDate.now()));
     var former = mailboxes.findAll().get(0);
 
@@ -249,7 +248,31 @@ class ForwardingOnlyTest {
         .orElseThrow()
         .fire());
 
-    assertEquals("", FxTestSupport.call(() -> ((TextField) renew.getScene().lookup("#amountField")).getText()));
+    assertEquals("$150.00",
+        FxTestSupport.call(() -> ((TextField) renew.getScene().lookup("#amountField")).getText()));
+  }
+
+  @Test
+  void tickingForwardingOnlyOnAddNewBoxUpdatesThePrice() throws SQLException {
+    addSizesAndPrices();
+    FxTestSupport.run(() -> {
+      AddBoxView.show(mainWindow);
+      fieldWithPrompt("310 (required)").setText("12");
+      mainWindow.getScene().getRoot().lookupAll(".button").stream()
+          .map(node -> (Button) node)
+          .filter(b -> b.getText().startsWith("3"))
+          .findFirst()
+          .orElseThrow()
+          .fire();
+    });
+    var amount = FxTestSupport.call(() -> (TextField) mainWindow.getScene().lookup("#amountField"));
+    assertEquals("$90.00", FxTestSupport.call(amount::getText));
+
+    FxTestSupport.run(() -> checkBox().setSelected(true));
+    assertEquals("$150.00", FxTestSupport.call(amount::getText));
+
+    FxTestSupport.run(() -> checkBox().setSelected(false));
+    assertEquals("$90.00", FxTestSupport.call(amount::getText));
   }
 
   /** Adds a small, a medium, and a large box to the inventory, and their 3-month prices. */

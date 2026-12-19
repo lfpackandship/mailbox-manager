@@ -165,8 +165,7 @@ as, for example, "12 (forwarding)", and on Manage Boxes **Forwarding only** in
 the menu next to the search field shows just these.
 
 Forwarding-only boxes still have an end date, appear on Renewals and the
-Calendar, and are renewed the same way, but no box price is filled in when
-renewing, and the key fields are turned off. **Print Reminders…** ticks them
+Calendar, and are renewed the same way, but the key fields are turned off. **Print Reminders…** ticks them
 like any other box, to mail or hand over. Their reminder is headed **Mail
 Forwarding Renewal Reminder**, has the size they pay for circled, and has its
 own message, set in Settings as **Forwarding reminder message**.
@@ -178,6 +177,10 @@ small box number pays the Medium price, and someone with a large one pays the
 Large price. A box number with no size recorded pays for the cheapest size
 that's ticked. This is only for boxes with **Forwarding only** ticked: someone
 who rents a box and has a forwarding address pays their own box's price.
+
+Choosing a rental length fills in that price on Add New Box and when renewing,
+and you can still change it. Ticking or unticking **Forwarding only** on Add
+New Box updates it.
 
 ### Keys and deposits
 
