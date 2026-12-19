@@ -168,8 +168,16 @@ Forwarding-only boxes still have an end date, appear on Renewals and the
 Calendar, and are renewed the same way, but no box price is filled in when
 renewing, and the key fields are turned off. **Print Reminders…** ticks them
 like any other box, to mail or hand over. Their reminder is headed **Mail
-Forwarding Renewal Reminder**, has no size circled, and has its own message,
-set in Settings as **Forwarding reminder message**.
+Forwarding Renewal Reminder**, has the size they pay for circled, and has its
+own message, set in Settings as **Forwarding reminder message**.
+
+The size they pay for is their box number's size, if **Allowed** is ticked for
+it in the **Forwarding** row of the [Prices window](#prices). If it isn't, they
+pay for the next size up that's ticked. So with Small unticked, someone with a
+small box number pays the Medium price, and someone with a large one pays the
+Large price. A box number with no size recorded pays for the cheapest size
+that's ticked. This is only for boxes with **Forwarding only** ticked: someone
+who rents a box and has a forwarding address pays their own box's price.
 
 ### Keys and deposits
 
@@ -272,7 +280,8 @@ and a row for each rental length. Leave a price blank if there isn't one, and
 click **Save**. The **Measures** row at the top is for what each size
 measures, such as `3¾" x 5" x 14"`, which is shown on the printed price sheet.
 In the **Forwarding** row, tick **Allowed** for each size you offer mail
-forwarding for. Small starts out unticked.
+forwarding for. Small starts out unticked. See
+[Forwarding-only boxes](#forwarding-only-boxes) for how it's used.
 
 When you click a rental length button on Add New Box or when renewing, the
 price for that box's size and length is filled in as the amount paid. You can

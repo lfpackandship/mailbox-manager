@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
@@ -30,7 +31,33 @@ class PriceRepositoryTest {
     try (var conn = Database.connect(); var stmt = conn.createStatement()) {
       stmt.execute("DELETE FROM prices");
       stmt.execute("DELETE FROM scheduled_prices");
+      stmt.execute("DELETE FROM box_inventory");
+      stmt.execute("DELETE FROM sizes_without_forwarding");
+      stmt.execute("INSERT INTO sizes_without_forwarding (size) VALUES ('small')");
     }
+  }
+
+  @Test
+  void forwardingPaysForTheNextSizeUpThatAllowsIt() throws SQLException {
+    var inventory = new BoxInventoryRepository();
+    inventory.add(List.of("1"), "Small");
+    inventory.add(List.of("2"), "Medium");
+    inventory.add(List.of("3"), "Large");
+    prices.save(Map.of(PriceRepository.key("Small", 3), 9000L, PriceRepository.key("Medium", 3), 15000L,
+        PriceRepository.key("Large", 3), 24000L));
+
+    assertEquals("Medium", prices.sizeForForwarding("small"));
+    assertEquals("Medium", prices.sizeForForwarding("Medium"));
+    assertEquals("Large", prices.sizeForForwarding("Large"));
+    assertEquals("Medium", prices.sizeForForwarding(null));
+
+    prices.saveForwardingAllowed(Map.of("Medium", false));
+    assertEquals("Large", prices.sizeForForwarding("Small"));
+    prices.saveForwardingAllowed(Map.of("Small", true));
+    assertEquals("Small", prices.sizeForForwarding("Small"));
+    // With nothing bigger to move up to, it stays at its own size.
+    prices.saveForwardingAllowed(Map.of("Large", false));
+    assertEquals("Large", prices.sizeForForwarding("Large"));
   }
 
   @Test
