@@ -1,6 +1,7 @@
 package org.lfps.mailboxes.view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -10,9 +11,11 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
@@ -156,6 +159,23 @@ class PricesViewTest {
   }
 
   @Test
+  void savesWhichSizesForwardingIsAllowedAt() throws SQLException {
+    var window = openPrices();
+    FxTestSupport.run(() -> {
+      var small = (CheckBox) window.getScene().lookup("#forwarding-small");
+      var large = (CheckBox) window.getScene().lookup("#forwarding-large");
+      assertFalse(small.isSelected());
+      assertTrue(large.isSelected());
+      small.setSelected(true);
+      large.setSelected(false);
+      ((Button) window.getScene().lookup("#pricesSaveButton")).fire();
+    });
+
+    assertEquals("Saved", text(window));
+    assertEquals(Set.of("large"), prices.findSizesWithoutForwarding());
+  }
+
+  @Test
   void savesPricesAndTidiesThem() throws SQLException {
     var window = openPrices();
 
@@ -271,6 +291,9 @@ class PricesViewTest {
       stmt.execute("DELETE FROM prices");
       stmt.execute("DELETE FROM scheduled_prices");
       stmt.execute("DELETE FROM box_sizes");
+      // Back to how it starts out, with forwarding allowed at all but Small.
+      stmt.execute("DELETE FROM sizes_without_forwarding");
+      stmt.execute("INSERT INTO sizes_without_forwarding (size) VALUES ('small')");
       stmt.execute("DELETE FROM box_inventory");
     }
   }

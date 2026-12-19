@@ -6,11 +6,14 @@ import java.time.format.FormatStyle;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Separator;
@@ -31,7 +34,8 @@ import org.lfps.mailboxes.util.RentalLengths;
  * a grid with a column per size, cheapest first, and a row per rental length,
  * like the printed price sheet. Choosing a rental length on Add New Box or
  * when renewing fills in the price. What each size measures is also entered
- * here, in a row above the prices, for the printed price sheet.
+ * here, in a row above the prices, for the printed price sheet, and so is
+ * whether forwarding is allowed at each size.
  */
 final class PricesView {
 
@@ -59,6 +63,7 @@ final class PricesView {
     List<Integer> lengths = RentalLengths.parse(Setting.RENTAL_LENGTHS.defaultValue());
     Map<String, Long> saved = Map.of();
     Map<String, String> savedDescriptions = Map.of();
+    Set<String> withoutForwarding = Set.of();
     try {
       try {
         lengths = RentalLengths.parse(new SettingsRepository().get(Setting.RENTAL_LENGTHS));
@@ -67,18 +72,23 @@ final class PricesView {
       }
       saved = prices.findAll();
       savedDescriptions = prices.findDescriptions();
+      withoutForwarding = prices.findSizesWithoutForwarding();
       sizes = PriceRepository.cheapestFirst(new BoxInventoryRepository().sizes(), saved);
     } catch (SQLException e) {
       StatusText.showError(resultLabel, "Couldn't load prices." + Errors.detail(e));
     }
 
-    // Leave a row under the size headings for what each size measures.
-    var priceGrid = new PriceGrid(sizes, lengths, saved, "price", sizes.isEmpty() ? 0 : 1);
+    // Leave rows under the size headings for what each size measures and
+    // whether forwarding is allowed at it.
+    var priceGrid = new PriceGrid(sizes, lengths, saved, "price", sizes.isEmpty() ? 0 : 2);
     var grid = priceGrid.grid;
     var measuresHeader = new Label("Measures");
     measuresHeader.setStyle("-fx-font-weight: bold;");
     if (!sizes.isEmpty()) {
       grid.add(measuresHeader, 0, 1);
+      var forwardingHeader = new Label("Forwarding");
+      forwardingHeader.setStyle("-fx-font-weight: bold;");
+      grid.add(forwardingHeader, 0, 2);
     }
 
     // What each size measures, for the price sheet, keyed by size.
@@ -93,6 +103,17 @@ final class PricesView {
       grid.add(description, col + 1, 1);
     }
 
+    // Whether forwarding is allowed at each size, keyed by size.
+    var forwardingBoxes = new LinkedHashMap<String, CheckBox>();
+    for (var col = 0; col < sizes.size(); col++) {
+      var size = sizes.get(col);
+      var allowed = new CheckBox("Allowed");
+      allowed.setId("forwarding-" + size.toLowerCase());
+      allowed.setSelected(!withoutForwarding.contains(size.trim().toLowerCase(Locale.ROOT)));
+      forwardingBoxes.put(size, allowed);
+      grid.add(allowed, col + 1, 2);
+    }
+
     var explanation = new Label((sizes.isEmpty()
         ? "No sizes are recorded in the box inventory, so there's only a default price for each rental length. "
             + "Record sizes on the Box Inventory screen to price them separately. "
@@ -100,7 +121,8 @@ final class PricesView {
         + "The default price is used for boxes with no size, or whose size has no price for that length. "
         + "Leave a price blank if there isn't one. Choosing a rental length on Add New Box or when renewing "
         + "fills in the price, which can still be changed. What each size measures is shown on the "
-        + "printed price sheet.");
+        + "printed price sheet."
+        + (sizes.isEmpty() ? "" : " Under Forwarding, tick the sizes you offer mail forwarding for."));
     explanation.setWrapText(true);
     explanation.setStyle("-fx-max-width: 36em;");
 
@@ -119,9 +141,12 @@ final class PricesView {
       }
       var descriptions = new HashMap<String, String>();
       descriptionFields.forEach((size, field) -> descriptions.put(size, field.getText()));
+      var forwardingAllowed = new HashMap<String, Boolean>();
+      forwardingBoxes.forEach((size, box) -> forwardingAllowed.put(size, box.isSelected()));
       try {
         prices.save(toSave);
         prices.saveDescriptions(descriptions);
+        prices.saveForwardingAllowed(forwardingAllowed);
       } catch (SQLException ex) {
         StatusText.showError(resultLabel, "Couldn't save. Please try again." + Errors.detail(ex));
         return;

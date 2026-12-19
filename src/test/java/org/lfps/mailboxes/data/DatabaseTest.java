@@ -248,6 +248,19 @@ class DatabaseTest {
   }
 
   @Test
+  void forwardingStartsOutNotAllowedForSmallAndStaysAsChanged() throws SQLException {
+    Database.prepareDataDir();
+    Database.initSchema();
+    var prices = new PriceRepository();
+    assertEquals(java.util.Set.of("small"), prices.findSizesWithoutForwarding());
+
+    prices.saveForwardingAllowed(java.util.Map.of("Small", true, "Large", false));
+    Database.initSchema();
+
+    assertEquals(java.util.Set.of("large"), prices.findSizesWithoutForwarding());
+  }
+
+  @Test
   void upgradesABoxInventoryFromBeforeOutOfService() throws SQLException {
     Database.prepareDataDir();
     try (var conn = Database.connect(); var stmt = conn.createStatement()) {

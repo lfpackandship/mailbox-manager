@@ -298,7 +298,8 @@ public class Database {
   /**
    * Creates the {@code mailboxes}, {@code business_names},
    * {@code forwarding_addresses}, {@code rental_periods},
-   * {@code box_inventory}, {@code prices}, {@code box_sizes}, {@code settings},
+   * {@code box_inventory}, {@code prices}, {@code box_sizes},
+   * {@code sizes_without_forwarding}, {@code settings},
    * {@code labels}, {@code erased_boxes}, and {@code dated_notes} tables if
    * they don't already exist, and migrates older databases that predate the
    * {@code box_name}, {@code end_date}, {@code notes}, {@code closed_date},
@@ -443,6 +444,7 @@ public class Database {
       stmt.execute(createPrices);
       stmt.execute(createScheduledPrices);
       stmt.execute(createBoxSizes);
+      createSizesWithoutForwarding(conn);
       stmt.execute(createSettings);
       stmt.execute(createLabels);
       stmt.execute(createErasedBoxes);
@@ -482,6 +484,39 @@ public class Database {
       stmt.execute("CREATE INDEX IF NOT EXISTS rental_periods_recorded_on ON rental_periods (recorded_on)");
     } catch (SQLException e) {
       throw new RuntimeException("Failed to initialize database schema", e);
+    }
+  }
+
+  /**
+   * Creates the {@code sizes_without_forwarding} table if it doesn't exist:
+   * the box sizes whose <b>Forwarding</b> checkbox is unticked on the Prices
+   * window. It starts with Small in it, as the shop doesn't offer forwarding
+   * at the small box price. That's only done when the table is first made, so
+   * ticking Small later isn't undone the next time the app starts.
+   *
+   * @param conn the database, in auto-commit mode, which it's left in
+   * @throws SQLException if the table can't be created; nothing is changed
+   */
+  private static void createSizesWithoutForwarding(Connection conn) throws SQLException {
+    try (Statement stmt = conn.createStatement()) {
+      try (ResultSet rs = stmt.executeQuery(
+          "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sizes_without_forwarding'")) {
+        if (rs.next()) {
+          return;
+        }
+      }
+      // Together, so the table is never left without its starting size.
+      conn.setAutoCommit(false);
+      try {
+        stmt.execute("CREATE TABLE sizes_without_forwarding (size TEXT PRIMARY KEY COLLATE NOCASE)");
+        stmt.execute("INSERT INTO sizes_without_forwarding (size) VALUES ('small')");
+        conn.commit();
+      } catch (SQLException e) {
+        conn.rollback();
+        throw e;
+      } finally {
+        conn.setAutoCommit(true);
+      }
     }
   }
 
