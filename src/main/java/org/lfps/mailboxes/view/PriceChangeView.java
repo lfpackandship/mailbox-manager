@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
-import java.util.stream.Collectors;
 
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
@@ -29,7 +28,6 @@ import org.lfps.mailboxes.data.MailboxRepository;
 import org.lfps.mailboxes.data.PriceRepository;
 import org.lfps.mailboxes.data.Setting;
 import org.lfps.mailboxes.data.SettingsRepository;
-import org.lfps.mailboxes.model.Mailbox;
 import org.lfps.mailboxes.util.Errors;
 import org.lfps.mailboxes.util.RentalLengths;
 
@@ -155,10 +153,11 @@ final class PriceChangeView {
         return;
       }
       try {
-        var boxes = rentedBoxes();
+        // Forwarding-only boxes too, as they pay box prices.
+        var boxes = new MailboxRepository().findOpen();
         if (boxes.isEmpty()) {
           AppWindow.inform(stage, AlertType.INFORMATION, "No notices to print",
-              "No boxes are rented at the moment, so there's no one to give a notice to.");
+              "There are no open boxes at the moment, so there's no one to give a notice to.");
           return;
         }
         PriceSheetView.showNotices(mainWindow, boxes, prices.findChange());
@@ -195,8 +194,8 @@ final class PriceChangeView {
     var title = new Label("Price Change");
     title.setStyle("-fx-font-size: 1.25em; -fx-font-weight: bold;");
 
-    var noticeExplanation = new Label("Print Notices… saves, then prints a notice for each rented box with the "
-        + "day the new prices start, today's prices, and the new ones. The message below is printed on each.");
+    var noticeExplanation = new Label("Print Notices… saves, then prints a notice for each rented box and "
+        + "forwarding-only customer, with the day the new prices start, today's prices, and the new ones. The message below is printed on each.");
     noticeExplanation.setWrapText(true);
     noticeExplanation.setStyle("-fx-max-width: 36em;");
 
@@ -218,20 +217,6 @@ final class PriceChangeView {
     stage.setScene(new Scene(scrollPane));
     AppWindow.showWithinScreen(stage);
   }
-
-  /**
-   * Returns the open boxes rented here, in box number order: forwarding-only
-   * boxes don't pay box prices.
-   *
-   * @return the boxes
-   * @throws SQLException if they can't be read
-   */
-  private static List<Mailbox> rentedBoxes() throws SQLException {
-    return new MailboxRepository().findOpen().stream()
-        .filter(box -> !box.isForwardingOnly())
-        .collect(Collectors.toList());
-  }
-
 
   /** Not used: the window is built with static methods. */
   private PriceChangeView() {

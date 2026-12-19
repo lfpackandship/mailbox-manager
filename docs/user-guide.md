@@ -301,9 +301,11 @@ To change prices from a day in the future, and let box holders know:
 2. Choose the day the new prices start under **New prices start on**.
 3. The new prices start out as today's. Change the ones that are going up, and
    click **Save**.
-4. Click **Print Notices…** to print a notice for each rented box. Each one
+4. Click **Print Notices…** to print a notice for each rented box and each
+   [forwarding-only](#forwarding-only-boxes) customer. Each one
    has the box number, the holder's name, when their rental ends, and the day
-   the new prices start, then a table of prices with the box's size circled.
+   the new prices start, then a table of prices with the box's size circled
+   (for forwarding-only customers, the size they pay for).
    A price that's changing shows today's price and the new one with an arrow
    between them, such as $40.00 → $45.00, and one that isn't changing is
    shown once. A price that's only new says NEW, and one that's going away
@@ -315,8 +317,7 @@ Until that day, adding or renewing a box still fills in today's prices, so box
 holders can renew early to keep them. On that day, the new prices replace
 today's on their own; there's nothing else to do. The Prices window says when
 a price change is coming. To change it, open **Price Change…** again, or click
-**Cancel Price Change** to keep today's prices. Forwarding-only boxes don't
-get notices, since box prices don't apply to them.
+**Cancel Price Change** to keep today's prices.
 
 ### Forwarding addresses
 
