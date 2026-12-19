@@ -30,7 +30,6 @@ import javafx.scene.transform.Scale;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
 
-import org.lfps.mailboxes.data.BoxInventoryRepository;
 import org.lfps.mailboxes.data.PriceRepository;
 import org.lfps.mailboxes.model.Mailbox;
 import org.lfps.mailboxes.util.Errors;
@@ -377,8 +376,7 @@ final class PriceSheetView {
     }
     String size = null;
     try {
-      // A forwarding-only box doesn't rent the box with its number, so has no size.
-      size = box.isForwardingOnly() ? null : new BoxInventoryRepository().sizeOf(box.getBoxNumber());
+      size = PricesView.sizeCharged(box.getBoxNumber(), box.isForwardingOnly());
     } catch (SQLException e) {
       // Print it without circling a size.
     }

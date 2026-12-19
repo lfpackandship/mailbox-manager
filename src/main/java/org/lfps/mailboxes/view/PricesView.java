@@ -122,7 +122,9 @@ final class PricesView {
         + "Leave a price blank if there isn't one. Choosing a rental length on Add New Box or when renewing "
         + "fills in the price, which can still be changed. What each size measures is shown on the "
         + "printed price sheet."
-        + (sizes.isEmpty() ? "" : " Under Forwarding, tick the sizes you offer mail forwarding for."));
+        + (sizes.isEmpty() ? "" : " Under Forwarding, tick the sizes you offer mail forwarding for. "
+            + "A forwarding-only customer whose box number is a size that isn't ticked pays the price of the "
+            + "next size up that is."));
     explanation.setWrapText(true);
     explanation.setStyle("-fx-max-width: 36em;");
 
@@ -198,6 +200,21 @@ final class PricesView {
   }
 
   /**
+   * Returns the size whose price a box is charged: its size in the box
+   * inventory or, for a forwarding-only box, the size
+   * {@link PriceRepository#sizeForForwarding} gives, which may be bigger.
+   *
+   * @param boxNumber the box number; may be blank or {@code null}
+   * @param forwardingOnly whether the box is forwarding only
+   * @return the size, or {@code null} if it has none
+   * @throws SQLException if the sizes or prices can't be read
+   */
+  static String sizeCharged(String boxNumber, boolean forwardingOnly) throws SQLException {
+    var size = boxNumber == null || boxNumber.isBlank() ? null : new BoxInventoryRepository().sizeOf(boxNumber);
+    return forwardingOnly ? new PriceRepository().sizeForForwarding(size) : size;
+  }
+
+  /**
    * Returns the price of renting a box for a number of months, based on its
    * size in the box inventory.
    *
@@ -208,8 +225,7 @@ final class PricesView {
    */
   static Long priceFor(String boxNumber, int months) {
     try {
-      var size = boxNumber == null || boxNumber.isBlank() ? null : new BoxInventoryRepository().sizeOf(boxNumber);
-      return new PriceRepository().priceFor(size, months);
+      return new PriceRepository().priceFor(sizeCharged(boxNumber, false), months);
     } catch (SQLException e) {
       return null;
     }

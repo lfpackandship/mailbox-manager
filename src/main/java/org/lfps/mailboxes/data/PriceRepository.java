@@ -366,6 +366,42 @@ public class PriceRepository {
   }
 
   /**
+   * Returns the size whose price a forwarding-only customer pays. That's
+   * their box number's own size if forwarding is allowed at it, and otherwise
+   * the next size up that allows it, going by price. If the box number has no
+   * size, or one with no price that forwarding isn't allowed at, it's the
+   * cheapest size that allows it. Only sizes with a price are moved up to.
+   *
+   * @param size the size of the box number they use, ignoring letter case, or
+   *     {@code null} or blank if none is recorded
+   * @return the size to charge for; if no size allowing forwarding fits, the
+   *     size given
+   * @throws SQLException if the sizes or prices can't be read
+   */
+  public String sizeForForwarding(String size) throws SQLException {
+    var own = normalize(size);
+    var without = findSizesWithoutForwarding();
+    if (!own.isEmpty() && !without.contains(own)) {
+      return size;
+    }
+    var prices = findAll();
+    var priced = new HashSet<String>();
+    for (var key : prices.keySet()) {
+      priced.add(key.substring(0, key.lastIndexOf('|')));
+    }
+    // Starts at the cheapest if there's no size of their own to move up from.
+    var reached = own.isEmpty() || !priced.contains(own);
+    for (var candidate : cheapestFirst(new BoxInventoryRepository().sizes(), prices)) {
+      var key = normalize(candidate);
+      if (reached && priced.contains(key) && !without.contains(key)) {
+        return candidate;
+      }
+      reached = reached || key.equals(own);
+    }
+    return size;
+  }
+
+  /**
    * Saves whether forwarding is allowed at box sizes. Sizes not given are
    * left as they are.
    *

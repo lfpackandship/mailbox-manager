@@ -61,8 +61,8 @@ public enum Setting {
 
   /**
    * The message on a renewal reminder for a forwarding-only box, under its
-   * end date. Box prices don't apply to forwarding, so it shouldn't refer to
-   * them.
+   * end date. It's separate because the size circled below it may be bigger
+   * than the customer's box number's, where forwarding isn't offered for that size.
    */
   FORWARDING_REMINDER_MESSAGE("forwarding_reminder_message",
       "To keep your mail forwarded, please renew. Call us or stop by the counter."),

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import javafx.scene.control.Button;
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.lfps.mailboxes.data.BoxInventoryRepository;
 import org.lfps.mailboxes.data.Database;
 import org.lfps.mailboxes.data.MailboxRepository;
+import org.lfps.mailboxes.data.PriceRepository;
 import org.lfps.mailboxes.data.TestSandbox;
 import org.lfps.mailboxes.model.ForwardingAddress;
 import org.lfps.mailboxes.model.Mailbox;
@@ -205,10 +207,33 @@ class ForwardingOnlyTest {
   }
 
   @Test
+  void aReminderForASmallBoxNumberCirclesMedium() throws SQLException {
+    addSizesAndPrices();
+    mailboxes.insert(forwarding("12", "Former").withEndDate(LocalDate.now()));
+
+    var boxes = mailboxes.findAll();
+    FxTestSupport.run(() -> PriceSheetView.showReminders(mainWindow, boxes));
+
+    var window = FxTestSupport.call(() -> Window.getWindows().stream()
+        .filter(w -> w.getScene() != null && w.getScene().lookup("#printButton") != null)
+        .findFirst()
+        .orElseThrow());
+    FxTestSupport.run(() -> {
+      window.getScene().getRoot().applyCss();
+      window.getScene().getRoot().layout();
+      var circle = window.getScene().lookup("#sizeCircle");
+      var around = circle.localToScene(circle.getBoundsInLocal());
+      var small = window.getScene().lookup("#sheetPrice-3-0");
+      var medium = window.getScene().lookup("#sheetPrice-3-1");
+      assertTrue(around.contains(medium.localToScene(medium.getBoundsInLocal())), "Medium is circled");
+      assertFalse(around.contains(small.localToScene(small.getBoundsInLocal())), "Small isn't circled");
+    });
+  }
+
+  @Test
   void renewingForwardingFillsInNoBoxPrice() throws SQLException {
     new BoxInventoryRepository().add(List.of("12"), "Small");
-    new org.lfps.mailboxes.data.PriceRepository().save(java.util.Map.of(
-        org.lfps.mailboxes.data.PriceRepository.key("small", 3), 9000L));
+    new PriceRepository().save(Map.of(PriceRepository.key("small", 3), 9000L));
     mailboxes.insert(forwarding("12", "Former").withEndDate(LocalDate.now()));
     var former = mailboxes.findAll().get(0);
 
@@ -225,6 +250,16 @@ class ForwardingOnlyTest {
         .fire());
 
     assertEquals("", FxTestSupport.call(() -> ((TextField) renew.getScene().lookup("#amountField")).getText()));
+  }
+
+  /** Adds a small, a medium, and a large box to the inventory, and their 3-month prices. */
+  private static void addSizesAndPrices() throws SQLException {
+    var inventory = new BoxInventoryRepository();
+    inventory.add(List.of("12"), "Small");
+    inventory.add(List.of("50"), "Medium");
+    inventory.add(List.of("90"), "Large");
+    new PriceRepository().save(Map.of(PriceRepository.key("small", 3), 9000L,
+        PriceRepository.key("medium", 3), 15000L, PriceRepository.key("large", 3), 24000L));
   }
 
   /** Makes a box rented here. */

@@ -48,7 +48,8 @@ import org.lfps.mailboxes.util.RentalLengths;
  * size and a row for each rental length. As a renewal reminder, it also says
  * which box it's for and when its rental ends, with the end date and the
  * box's size circled. A forwarding-only box's reminder is about renewing its
- * mail forwarding instead, with its own message and no size circled. While a
+ * mail forwarding instead, with its own message, and the size circled is the
+ * one it pays for, which may be bigger than its box number's. While a
  * price change is coming up, the price sheet and reminders show the new
  * prices beside today's, as the notice does. As a price change notice, it says when new prices start and shows one table
  * with today's price and the new one in each cell, with the box's size
@@ -274,7 +275,8 @@ final class PriceSheet {
    * @param content what to print
    * @param mailbox the box the reminder is for, or {@code null} for the plain
    *     price sheet
-   * @param size the box's size in the inventory, or {@code null} if it has none
+   * @param size the size whose price the box pays, to circle, or {@code null}
+   *     if it has none
    * @param today the date the reminder is printed
    * @return the page, laid out {@link #PAGE_WIDTH} wide
    */
@@ -294,7 +296,8 @@ final class PriceSheet {
    *     change is coming up
    * @param mailbox the box the reminder is for, or {@code null} for the plain
    *     price sheet
-   * @param size the box's size in the inventory, or {@code null} if it has none
+   * @param size the size whose price the box pays, to circle, or {@code null}
+   *     if it has none
    * @param today the date the reminder is printed
    * @return the page, laid out {@link #PAGE_WIDTH} wide
    */
@@ -335,7 +338,8 @@ final class PriceSheet {
    * @param current what's printed now, with today's prices
    * @param after what will be printed once the new prices start
    * @param mailbox the box the notice is for
-   * @param size the box's size in the inventory, or {@code null} if it has none
+   * @param size the size whose price the box pays, to circle, or {@code null}
+   *     if it has none
    * @param startsOn the day the new prices start
    * @param today the date the notice is printed
    * @return the page, laid out {@link #PAGE_WIDTH} wide
@@ -400,7 +404,8 @@ final class PriceSheet {
    * @param current what's printed now, with today's prices
    * @param after what will be printed once the new prices start
    * @param circle whether to circle a box's size
-   * @param size the box's size in the inventory, or {@code null} if it has none
+   * @param size the size whose price the box pays, to circle, or {@code null}
+   *     if it has none
    * @param idPrefix starts the ids of the table's parts, such as "notice"
    * @return the table, or a line saying there are no prices
    */

@@ -130,11 +130,11 @@ class PriceSheetTest {
   void aForwardingReminderHasItsOwnHeadingAndMessage() {
     var forwarding = new Mailbox(0, "Ada", "Lovelace", null, "12", null, "", null, null, null, null, null,
         null, null, null, true).withEndDate(LocalDate.of(2026, 10, 31));
-    var page = layOut(PriceSheet.page(content(), forwarding, null, TODAY));
+    var page = layOut(PriceSheet.page(content(), forwarding, "medium", TODAY));
 
     assertEquals("Mail Forwarding Renewal Reminder", FxTestSupport.call(() -> label(page, "reminderTitle").getText()));
     assertEquals("Please renew your forwarding.", FxTestSupport.call(() -> label(page, "reminderMessage").getText()));
-    assertNull(FxTestSupport.call(() -> page.lookup("#sizeCircle")));
+    assertNotNull(FxTestSupport.call(() -> page.lookup("#sizeCircle")));
   }
 
   @Test
