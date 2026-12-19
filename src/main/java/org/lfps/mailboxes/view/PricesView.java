@@ -215,17 +215,19 @@ final class PricesView {
   }
 
   /**
-   * Returns the price of renting a box for a number of months, based on its
-   * size in the box inventory.
+   * Returns the price of renting a box, or of forwarding for a
+   * forwarding-only one, for a number of months, based on the size from
+   * {@link #sizeCharged}.
    *
-   * @param boxNumber the box number
+   * @param boxNumber the box number; may be blank or {@code null}
+   * @param forwardingOnly whether the box is forwarding only
    * @param months the rental length
    * @return the price in cents, or {@code null} if there's no price for it
    *     or the prices can't be read
    */
-  static Long priceFor(String boxNumber, int months) {
+  static Long priceFor(String boxNumber, boolean forwardingOnly, int months) {
     try {
-      return new PriceRepository().priceFor(sizeCharged(boxNumber, false), months);
+      return new PriceRepository().priceFor(sizeCharged(boxNumber, forwardingOnly), months);
     } catch (SQLException e) {
       return null;
     }

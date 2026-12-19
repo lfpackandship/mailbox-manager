@@ -27,7 +27,7 @@ import org.lfps.mailboxes.util.Money;
 /**
  * A window for renewing a box: choose how long it's renewed for, and record
  * what was paid. Choosing a rental length fills in its price for the box's
- * size (see {@link PricesView}). The renewal is added to the box's rental
+ * size, or the size a forwarding-only box pays for (see {@link PricesView}). The renewal is added to the box's rental
  * history and moves its end date.
  *
  * <p>The same window, opened with {@link #edit}, fixes an entry already in
@@ -128,10 +128,7 @@ final class RenewBoxView {
     var lengthButtons = RentalLengthButtons.create(months -> {
       var start = startField.getValue() == null ? today : startField.getValue();
       endField.setValue(start.plusMonths(months));
-      // Box sizes' prices don't apply to forwarding.
-      if (!mailbox.isForwardingOnly()) {
-        payment.suggest(PricesView.priceFor(mailbox.getBoxNumber(), months));
-      }
+      payment.suggest(PricesView.priceFor(mailbox.getBoxNumber(), mailbox.isForwardingOnly(), months));
     });
 
     var noteField = new TextField();
