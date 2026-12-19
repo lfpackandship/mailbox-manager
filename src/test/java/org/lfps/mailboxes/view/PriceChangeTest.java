@@ -133,11 +133,11 @@ class PriceChangeTest {
   }
 
   @Test
-  void printNoticesSavesAndTicksEveryRentedBox() throws SQLException {
+  void printNoticesSavesAndTicksEveryOpenBoxForwardingIncluded() throws SQLException {
     var mailboxes = new MailboxRepository();
     mailboxes.insert(new Mailbox(0, "Ada", "Lovelace", null, "1", null, "", null, null, null, null));
     mailboxes.insert(new Mailbox(0, "Alan", "Turing", null, "2", null, "", null, null, null, null));
-    // Box prices don't apply to forwarding, so there's no notice for it.
+    // Forwarding-only customers pay box prices, so they get a notice too.
     mailboxes.insert(new Mailbox(0, "Grace", "Hopper", null, "2", null, "", null, null, null, null, null,
         null, null, null, true));
     var window = openPriceChange();
@@ -153,9 +153,9 @@ class PriceChangeTest {
         .filter(w -> w.getScene() != null && w.getScene().lookup("#printBoxList") != null)
         .findFirst()
         .orElseThrow());
-    assertEquals(2, FxTestSupport.call(() -> ((ListView<?>) notices.getScene().lookup("#printBoxList"))
+    assertEquals(3, FxTestSupport.call(() -> ((ListView<?>) notices.getScene().lookup("#printBoxList"))
         .getItems().size()));
-    assertEquals("Print 2 Notices",
+    assertEquals("Print 3 Notices",
         FxTestSupport.call(() -> ((Button) notices.getScene().lookup("#printButton")).getText()));
     assertEquals("Mailbox Price Change",
         FxTestSupport.call(() -> ((Label) notices.getScene().lookup("#noticeTitle")).getText()));
